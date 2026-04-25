@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "hooks": {
+    "postToolUse": [
+      {
+        "matcher": "Write|StrReplace",
+        "command": ".cursor/hooks/prompt-edit-reminder.sh"
+      }
+    ]
+  }
+}

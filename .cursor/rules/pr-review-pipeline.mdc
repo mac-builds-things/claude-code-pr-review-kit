@@ -1,0 +1,35 @@
+---
+description: PR review pipeline conventions for claude-code-pr-review-kit
+globs: src/**/*.ts
+alwaysApply: false
+---
+
+# PR Review Pipeline Conventions
+
+## Finding structure
+Every ReviewFinding must have: severity, file, line, title, description, rationale.
+`suggestedPatch` is optional but always welcome.
+
+```typescript
+// ✅ GOOD
+const finding: ReviewFinding = {
+  id: crypto.randomUUID(),
+  severity: FindingSeverity.Warning,
+  file: "src/auth.ts",
+  line: 42,
+  title: "Token not validated before use",
+  description: "The JWT token is decoded but the signature is never verified.",
+  rationale: "An attacker could forge tokens if validation is skipped.",
+};
+
+// ❌ BAD — missing rationale and line
+const finding = { severity: "warning", title: "Bad thing" };
+```
+
+## Prompts are code
+- Never inline prompt text in .ts files — all LLM prompts belong in prompts/
+- Use {{VARIABLE}} template syntax for dynamic values
+- Keep prompts idempotent: same input → same structure output
+
+## parseDiff() must be pure
+No async, no LLM calls, no side effects inside parseDiff().
