@@ -1,55 +1,23 @@
 # claude-code-pr-review-kit
+Structured, multi-phase PR review pipeline for Claude Code. Typed diffs, test-gap detection, severity-graded findings.
 
-> A structured PR review workflow for Claude Code that reads diffs, surfaces test gaps, and produces actionable findings.
-
----
-
-## Why this exists
-
-When AI agents do code review, they tend to be shallow — they skim the diff, comment on naming conventions, and miss the things that actually matter: missing tests, broken invariants, subtle logic errors, security-adjacent patterns, or changes that contradict stated intent in the PR description.
-
-This kit gives Claude Code a **repeatable, rigorous review process** modeled after how senior engineers actually approach PR review:
-
-1. Read the PR description and understand stated intent
-2. Walk the diff with that intent in mind — look for divergence
-3. Identify what *isn't* tested
-4. Flag issues at the right severity (not everything is critical)
-5. Produce findings that are specific, actionable, and optionally include patch suggestions
-
-The output is structured JSON you can pipe into CI comments, GitHub annotations, Slack summaries, or just read directly.
-
----
-
-## What makes it interesting
-
-- **Diff-aware**: diffs are parsed into typed `DiffChunk` objects so the agent reasons about specific hunks, not a wall of text
-- **Test-aware**: changed source files are cross-referenced against test files; missing coverage is surfaced as a finding
-- **Structured findings**: every finding has a severity, location, rationale, and optional suggested patch
-- **Prompt-engineered**: the system prompt and analysis templates are designed to minimize hallucination and maximize precision — no "looks good to me" non-answers
-- **Composable**: each stage of the pipeline is a separate module; swap in your own diff fetcher, your own output formatter, your own LLM client
-
----
-
-## Quickstart
+## Quick start
 
 ```bash
-# Install dependencies
-npm install
-
-# Build
-npm run build
-
-# Run a review against an example request
+npm install && npm run build
 ./commands/review.sh examples/example-review-request.json
 ```
 
-You'll need an `ANTHROPIC_API_KEY` environment variable set.
+Requires `ANTHROPIC_API_KEY` in your environment.
 
----
+## How it works
 
-## Usage
+- **Parse** — raw unified diff → typed `DiffChunk[]` via `parseDiff()`
+- **Cross-reference** — changed source files matched against test files; missing coverage becomes a finding
+- **Analyze** — Claude reviews each chunk against the PR description, looking for divergence, broken invariants, and security-adjacent patterns
+- **Output** — findings sorted by severity, formatted as JSON or markdown; pipe to GitHub annotations, Slack, or stdout
 
-### Programmatic
+## Programmatic usage
 
 ```typescript
 import { runReview } from "./src/review";
@@ -72,64 +40,18 @@ console.log(result.findings);
 ./commands/review.sh <path-to-review-request.json>
 ```
 
-The review request JSON schema is defined in `examples/example-review-request.json`.
-
----
-
-## Example workflow
-
-```
-PR opened
-  │
-  ▼
-Fetch diff from GitHub API (or git diff)
-  │
-  ▼
-Build ReviewRequest (diff + PR description + test files)
-  │
-  ▼
-parseDiff() → DiffChunk[]
-  │
-  ▼
-For each chunk:
-  Claude analyzes against prompts/diff-analysis.md
-  Cross-references stated PR intent
-  Flags test coverage gaps
-  │
-  ▼
-findings aggregated → sorted by severity
-  │
-  ▼
-formatFindings() → markdown or JSON
-  │
-  ▼
-Post to GitHub PR comment / Slack / stdout
-```
-
----
+Request schema: see `examples/example-review-request.json`.
 
 ## Finding severities
 
 | Severity     | Meaning |
 |--------------|---------|
 | `critical`   | Likely bug, security issue, or broken invariant — must fix before merge |
-| `warning`    | Significant concern that should be addressed or explicitly acknowledged |
-| `suggestion` | Improvement worth making but not blocking |
+| `warning`    | Significant concern; address or explicitly acknowledge |
+| `suggestion` | Improvement worth making, not blocking |
 | `nitpick`    | Style, naming, minor clarity — take it or leave it |
 
----
-
-## What this demonstrates
-
-- **Claude Code orchestration**: how to structure a multi-phase agentic workflow with Claude as the reasoning core
-- **Structured output**: typed findings with locations and rationale — not free-form commentary
-- **Diff parsing**: turning raw unified diffs into typed, navigable data structures
-- **Prompt engineering for code review**: system prompts that produce precise, non-sycophantic analysis
-- **Composable pipeline**: each stage is independently testable and replaceable
-
----
-
-## Project structure
+## Project layout
 
 ```
 claude-code-pr-review-kit/
@@ -150,15 +72,13 @@ claude-code-pr-review-kit/
 └── tsconfig.json
 ```
 
----
+## Design notes
+
+The pipeline is intentionally composable — each stage (diff fetcher, LLM client, output formatter) is a separate module you can swap. The system and analysis prompts are tuned to minimize sycophantic non-answers and produce findings with specific locations, rationale, and optional patch suggestions.
 
 ## Status
 
-**Scaffold / work in progress.** The types, prompt templates, and pipeline architecture are defined. The `runReview()` orchestrator and diff parser are stubs that need a real LLM client wired up. This is a starting point for teams who want to build rigorous AI-assisted PR review into their workflow — not a drop-in solution.
-
-Contributions welcome. Open an issue if you're building on this and want to discuss the design.
-
----
+Scaffold / WIP. Types, prompt templates, and pipeline architecture are defined; `runReview()` and the diff parser are stubs pending a real LLM client. Starting point for teams building rigorous AI-assisted PR review — not a drop-in solution.
 
 ## License
 
